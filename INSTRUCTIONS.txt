@@ -1,0 +1,43 @@
+ESP32LEDMatrix - Privatna biblioteka
+====================================
+
+Kako koristiti u novom projektu:
+
+1. Kopiraj cijeli direktorij "lib/ESP32LEDMatrix" u svoj PlatformIO projekt
+
+2. U platformio.ini dodaj samo:
+   lib_deps = 
+       adafruit/Adafruit NeoPixel@^1.15.1
+
+3. U main.cpp:
+
+   // OBAVEZNO definiraj konfiguraciju PRIJE include!
+   #define PANEL_WIDTH 16
+   #define PANEL_HEIGHT 16  
+   #define PANELS_X 4
+   #define PANELS_Y 1
+   #define FLIP_Y 1
+
+   #include "ESP32LEDMatrix.h"
+
+   ESP32LEDMatrix matrix(21, 1024);  // pin, broj_piksela
+
+   void setup() {
+       matrix.begin();
+       matrix.showText("Hello!", false, 255, 0, 0);  // statični tekst
+       // ili
+       matrix.showText("Scroll text", true, 0, 255, 0);  // scroll tekst
+   }
+
+   void loop() {
+       matrix.loop();  // potrebno za animacije
+   }
+
+Glavne funkcije:
+- showText(tekst, scroll, r, g, b) - prikaz teksta
+- showTimer(millis, r, g, b) - prikaz timer-a
+- setBrightness(0-255) - svjetlina
+- setScrollSpeed(ms) - brzina scrolla  
+- setBlink(true/false, ms) - blinkanje
+
+Pogledaj examples/ za više primjera.
