@@ -1,28 +1,7 @@
 #include "StaticText.h"
 
 void StaticText::rebuild() {
-  const size_t len = text.length();
-  bmpWidth = len ? (len * 6 * fontScale - fontScale) : 1;
-  const uint16_t bmpHeight = fontScale * 7;
-  bitmap.assign(bmpWidth * bmpHeight, 0);
-  uint16_t cursor = 0;
-  for (size_t i = 0; i < len; i++) {
-    const uint8_t* glyph = glyph5x7(toupper(text[i]));
-    for (int col = 0; col < 5; col++) {
-      for (uint8_t sx = 0; sx < fontScale; sx++) {
-        if (cursor + col * fontScale + sx >= bmpWidth) break;
-        uint8_t bits = glyph[col];
-        for (int row = 0; row < 7; row++) {
-          for (uint8_t sy = 0; sy < fontScale; sy++) {
-            if (bits & (1 << row)) {
-              bitmap[(row * fontScale + sy) * bmpWidth + (cursor + col * fontScale + sx)] = 1;
-            }
-          }
-        }
-      }
-    }
-    cursor += 6 * fontScale;
-  }
+  buildTextBitmap(text, fontScale, bitmap, bmpWidth); // Generiraj bitmap teksta.
   dirty = false;
 }
 
@@ -35,7 +14,7 @@ void StaticText::draw(bool clear) {
       }
     }
   }
-  int x0 = centered ? (int)((MATRIX_WIDTH - bmpWidth) / 2) : originX;
+  int x0 = centered ? (int)((MATRIX_WIDTH - bmpWidth) / 2) : originX; // Lijevi gornji kut cilja
   int y0 = centered ? (int)((MATRIX_HEIGHT - bmpHeight) / 2) : originY;
   for (uint16_t y = 0; y < bmpHeight; y++) {
     int dy = y0 + (int)y;
@@ -53,6 +32,10 @@ void StaticText::draw(bool clear) {
 
 void StaticText::render(bool clear) {
   if (dirty) rebuild();
+  // Automatski centriraj tekst prema širini bitmapa
+  if (centered) {
+    originX = (MATRIX_WIDTH - bmpWidth) / 2;
+  }
   if (antiFlicker && !clear) {
     drawDiff();
   } else {
@@ -69,7 +52,7 @@ void StaticText::drawDiff() {
   if (!prevValid) {
     draw(false);
   } else {
-    // Erase pixels that were on but are now off
+  // 1) Ugasi piksele koji su prije bili upaljeni, a sada su izvan novog opsega ili su isključeni
     for (uint16_t y = 0; y < prevH; y++) {
       int dy = prevY0 + (int)y;
       if (dy < 0 || dy >= MATRIX_HEIGHT) continue;
@@ -89,7 +72,7 @@ void StaticText::drawDiff() {
         }
       }
     }
-    // Draw pixels that are on now
+  // 2) Upali nove piksele koji prije nisu bili aktivni
     for (uint16_t y = 0; y < bmpHeight; y++) {
       int dy = y0 + (int)y;
       if (dy < 0 || dy >= MATRIX_HEIGHT) continue;
